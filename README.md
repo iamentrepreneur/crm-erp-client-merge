@@ -1,42 +1,28 @@
 # CRM + ERP client merger
 
-A Cloudflare Worker that fetches every page from the CRM and ERP APIs, normalizes Russian phone numbers and emails, suppresses shared service contacts, merges records transitively, and returns a UTF-8 JSON report.
+Node.js API that fetches every page from the CRM and ERP sources, normalizes Russian phone numbers and emails, suppresses shared service contacts, merges records transitively, and returns a UTF-8 JSON report.
+
+## Requirements
+
+- Node.js 22+
+- Docker Engine and Docker Compose for server deployment
+- Nginx and Certbot on the Ubuntu host
 
 ## Run locally
 
-Requires Node.js 22+ and Wrangler:
-
-```sh
-npm install
-npx wrangler dev
-```
-
-Set the API token for local development in `.dev.vars`:
-
-```env
-OOOBS_TASK_TOKEN=your-token
-```
-
-Do not commit `.dev.vars`.
-
-## Deploy
-
-```sh
-npx wrangler secret put OOOBS_TASK_TOKEN
-npx wrangler deploy
-```
-
-The Worker responds at `/` and `/api/clients`. The `amount < 200` report filter is applied after merging; `duplicates_merged` is computed before that filter.
-
-## Run as a Node.js server
-
-Node.js 22+ is required. The server adapter reuses `worker.js` and exposes `/` and `/api/clients`:
+Create a private `.env` file:
 
 ```sh
 cp .env.example .env
-# Set OOOBS_TASK_TOKEN in .env, then:
-node server.mjs
 ```
+
+Set `OOOBS_TASK_TOKEN` in `.env`, then run:
+
+```sh
+npm start
+```
+
+The API responds at `http://localhost:3000/` and `http://localhost:3000/api/clients`.
 
 ## Deploy to Ubuntu with Docker and Nginx
 
@@ -45,6 +31,7 @@ The Compose service binds to `127.0.0.1:3080`; host Nginx proxies `test.artofall
 1. Clone this repository on the server and enter the project directory:
 
    ```sh
+   cd /opt/apps
    git clone https://github.com/iamentrepreneur/crm-erp-client-merge.git
    cd crm-erp-client-merge
    ```
@@ -79,4 +66,4 @@ The Compose service binds to `127.0.0.1:3080`; host Nginx proxies `test.artofall
    curl -fsS https://test.artofall.ru/api/clients
    ```
 
-Keep `.env` on the server only; never commit it. The API token is read from `OOOBS_TASK_TOKEN` and is not included in the container image.
+Keep `.env` on the server only; never commit it. The API token is read from `OOOBS_TASK_TOKEN` and is not included in the container image. The report excludes clients whose aggregated `amount` is below 200; `duplicates_merged` is calculated before that filter.
