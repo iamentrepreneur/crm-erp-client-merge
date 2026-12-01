@@ -1,5 +1,5 @@
 import { createServer } from 'node:http';
-import worker from './worker.js';
+import { handleRequest } from './merge.mjs';
 
 const token = process.env.OOOBS_TASK_TOKEN;
 const port = Number(process.env.PORT ?? 3000);
@@ -28,7 +28,7 @@ const server = createServer(async (incoming, outgoing) => {
       if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
     }
     const request = new Request(requestUrl, { method: incoming.method, headers });
-    const response = await worker.fetch(request, { OOOBS_TASK_TOKEN: token });
+    const response = await handleRequest(request, token);
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     if (incoming.method === 'HEAD') {
       outgoing.end();
